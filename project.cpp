@@ -8,9 +8,25 @@ inline double calcCost(double rate, int tokens) {
     return rate * tokens;
 }
 
-class Account {
-private:
+class Member {
+protected:
     string name;
+
+public:
+    explicit Member(const string& memberName) : name(memberName) {}
+    virtual ~Member() = default;
+
+    const string& getName() const {
+        return name;
+    }
+
+    virtual void printRole() const {
+        cout << "Member: " << name << "\n";
+    }
+};
+
+class Account : public Member {
+private:
     double balance;
     double spent;
     double* logs;
@@ -26,14 +42,14 @@ private:
 
 public:
     Account(const string& studentName, double startBal, int logCap = 10)
-        : name(studentName), balance(startBal), spent(0.0),
+        : Member(studentName), balance(startBal), spent(0.0),
           cap(logCap > 0 ? logCap : 1), used(0) {
         logs = new double[cap];
         activeAccounts++;
     }
 
     Account(const Account& other)
-        : name(other.name), balance(other.balance), spent(other.spent),
+        : Member(other.name), balance(other.balance), spent(other.spent),
           cap(other.cap), used(other.used) {
         logs = new double[cap];
         for (int i = 0; i < used; i++) {
@@ -42,17 +58,17 @@ public:
         activeAccounts++;
     }
 
-    ~Account() {
+    ~Account() override {
         delete[] logs;
         activeAccounts--;
     }
 
-    const string& getName() const {
-        return name;
-    }
-
     double getBalance() const {
         return balance;
+    }
+
+    void printRole() const override {
+        cout << "Mess Student: " << name << " | Bal: " << balance << "\n";
     }
 
     Account& topUp(double amount) {
@@ -60,6 +76,10 @@ public:
             balance += amount;
         }
         return *this;
+    }
+
+    Account& operator+=(double amount) {
+        return topUp(amount);
     }
 
     bool buyMeal(const string& meal, double rate, int tokens = 1) {
@@ -87,6 +107,7 @@ public:
     }
 
     friend void compareSpend(const Account& a, const Account& b);
+    friend ostream& operator<<(ostream& os, const Account& acc);
 };
 
 int Account::activeAccounts = 0;
@@ -99,6 +120,14 @@ void compareSpend(const Account& a, const Account& b) {
     } else {
         cout << "Both spent equally.\n";
     }
+}
+
+ostream& operator<<(ostream& os, const Account& acc) {
+    os << acc.name << " | Bal: " << acc.balance << " | Spent: " << acc.spent << " | Logs: ";
+    for (int i = 0; i < acc.used; i++) {
+        os << acc.logs[i] << " ";
+    }
+    return os;
 }
 
 void orderMeal(Account& acc) {
@@ -160,7 +189,7 @@ void runTopUp(Account* const* accounts, int count) {
     }
     cout << "Enter top-up amount: ";
     cin >> amt;
-    accounts[idx - 1]->topUp(amt);
+    *accounts[idx - 1] += amt;
 }
 
 void runBuyMeal(Account* const* accounts, int count) {
@@ -242,8 +271,7 @@ int main() {
                 cout << "No accounts created yet.\n";
             } else {
                 for (int i = 0; i < count; i++) {
-                    cout << (i + 1) << ". ";
-                    accounts[i]->show();
+                    cout << (i + 1) << ". " << *accounts[i] << "\n";
                 }
             }
         } else if (ch == 5) {
